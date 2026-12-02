@@ -42,7 +42,7 @@ Setting: abandoned science-fiction experimental ricochet weapons test arena.
 - Only RicochetWall-tagged actors enable HasRicocheted. GetRobotDamage returns zero until then.
 - Microchip: automatic player overlap, Collected guard, per-instance Value.
 - HUD displays controls and resources; GameMode assigns player, controller and HUD.
-- Lvl_RicochetPrototype is the default playable map. Original TopDown assets preserved.
+- Lvl_RicochetPrototype is the original gameplay prototype. The current startup map is Lvl_BallisticsChamber.
 - Lvl_CoreAutomation and BP_RA_CoreRuntimeTest are tests; the test map quits automatically.
 - Test robot health, ricochet-gated damage and death are implemented. Chip drops, waves and upgrades remain pending.
 
@@ -75,14 +75,24 @@ Setting: abandoned science-fiction experimental ricochet weapons test arena.
 - The phase ability is purchased once for 15 points. E activates for 5 game seconds, with 30 seconds between starts.
 - Phase replaces body/weapon materials with translucent M_RA_Phase, restores originals, and disables robot pursuit/attacks.
 - Player has 100 HP, guarded ReceiveRobotDamage and a death state; R restarts the level. Progress is per run.
-- BP_RA_HunterRobot is a child of the unchanged BP_RA_TestRobot, with NavMesh paths, swept movement and melee LOS checks.
+- BP_RA_HunterRobot inherits BP_RA_TestRobot, with NavMesh paths, swept movement and melee LOS checks.
 - Hunter collision is 30x30x80 at root Z85, clears the floor and does not affect navigation generation.
 - Hunter death drops one BP_RA_Microchip with Value=5 initialized before overlap. Value is ExposeOnSpawn.
-- BP_RA_RobotDirector on Lvl_RicochetPrototype starts at 3s, spawns every 4s, caps live hunters at 6, stops after player death.
+- The legacy BP_RA_RobotDirector on Lvl_RicochetPrototype starts at 3s, spawns every 4s, caps live hunters at 6, stops after player death.
 - Dynamic navigation is configured in DefaultEngine.ini; prototype has a NavMeshBoundsVolume.
-- Player input/aim nodes, original projectile/ricochet graph, bullet material, and original test robot were preserved.
+- Player input, aiming, ricochet rules and robot damage behavior are shared with the chamber. The chamber update adds mesh and sound feedback.
 - New assets: /Game/RicochetArena/Progression. Test map Lvl_ProgressionAutomation auto-quits.
 - Tools/test_progression_runtime.ps1 passes 40 gameplay checks, alongside the existing 12 core and 13 robot checks.
 - Authoring generators refuse existing assets; inspect and back up before subsequent changes. Do not rerun a generator over saved player features.
 - Backups: Saved/AutomationBackups/Progression_20261110_203909 and per-stage Progression* directories.
 - Evidence: Saved/Automation/Progression and Saved/Logs/ProgressionRuntime.log.
+
+## Ballistics chamber
+- Startup map: /Game/RicochetArena/Chamber/Lvl_BallisticsChamber. The whole run stays in this map.
+- BP_RA_WaveDirector runs five waves of 8, 10, 12, 14 and 16 robots. It alternates four spawn points between two animated service gates. Up to four robots are active in waves 1–3 and up to six in waves 4–5.
+- Patrols have 50 HP and move at 170 cm/s. Scouts start in wave 2 with 50 HP and 320 cm/s. Heavies start in wave 3 with 125 HP, 145 cm/s and higher melee damage.
+- Two angled interior reflectors and the perimeter carry RicochetWall tags. Floor and decorative meshes are excluded. Both service lanes are connected to the room by NavMesh.
+- The chamber HUD shows wave, remaining enemies, player HP, chips and phase timer. Tab opens the existing shop. R restarts after either result.
+- Original procedural models and audio are stored in Chamber/Art and Chamber/Audio. Tools/editor_scripts/chamber_sources.py generates the import sources. The player meshes use standard static meshes so the translucent phase material can render.
+- Tools/test_chamber_runtime.ps1 runs victory and defeat checks on the actual map using opt-in test GameModes. The normal GameMode has no dependency on the test actor. Evidence is in Saved/Automation/Chamber and Saved/Logs/ChamberRuntime*.log.
+- Chamber authoring scripts are for new assets. Backups of shared combat assets and startup configuration are in Saved/AutomationBackups/Chamber_*.
