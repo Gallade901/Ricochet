@@ -40,6 +40,10 @@ def build(revise_own_tests=False):
     def graph(name, inputs=()):
         return B.get_graph(test, name) if revise_own_tests else fn(test, name, inputs)
 
+    for name in ('CameraBeforeMove', 'PlayerBeforeMove'):
+        if name not in B.list_variables(test):
+            B.add_variable(test, name, 'Vector')
+    B.compile_blueprint(test)
     check = graph('Check', [('Condition', 'bool'), ('Label', 'string')])
     initialize = graph('InitializeChecks')
     bounce = graph('CheckBounce')
@@ -77,6 +81,13 @@ def build(revise_own_tests=False):
     def loc(g, actor):
         return f'({N(g, "GetActorLocation")} :self {actor})'
 
+    def camera_location(g):
+        manager = f'({N(g, "GetPlayerCameraManager", "Game")})'
+        return f'({N(g, "GetCameraLocation")} :self {manager})'
+
+    def relocate(g, pos):
+        return f'({N(g, "SetActorLocation")} :self {v("Player")} :NewLocation {pos} :bTeleport true)'
+
     def get(g, array, index):
         return f'({N(g, "Get(acopy)", "Utilities|Array")} {array} {index})'
 
@@ -110,8 +121,12 @@ def build(revise_own_tests=False):
             (:then
               {s('Player', 'p')}
               (bind camera ({view} :self ({pc})))
-              (bind pos {loc(g, 'camera')})
-              {expect('(and (< (.x pos) -1900.0) (> (.z pos) 3700.0))','fixed_camera_active')}
+              {expect('(== camera p)','player_is_view_target')}
+              {s('CameraBeforeMove', camera_location(g))}
+              {s('PlayerBeforeMove', loc(g,'p'))}
+              (bind height (- (.z {v('CameraBeforeMove')}) (.z {v('PlayerBeforeMove')})))
+              {expect('(and (> height 1550.0) (< height 2000.0))','camera_is_closer')}
+              {relocate(g,f"(+ {v('PlayerBeforeMove')} ({N(g,'MakeVector')} :Y 240.0))")}
               {expect(f"(and (== {d('WaveIndex')} 0) (== {d('WaveSpawned')} 0))", 'warmup_precedes_spawn')}
               {expect(f"(and (not {G(gate, 'GateOpen', d('GateA'))}) (not {G(gate, 'GateOpen', d('GateB'))}))", 'gates_initially_closed')}
               {s('PerimeterBolt', instantiate(g, bullet, -680, 1000, 96, 90))}
@@ -121,6 +136,9 @@ def build(revise_own_tests=False):
         (:CastFailed {expect('false', 'director_present')} {f('FinishTest')})))''')
     g = bounce
     write(g, f'''(fn CheckBounce ()
+      (bind pos {camera_location(g)})
+      {expect(f"(> (- (.y pos) (.y {v('CameraBeforeMove')})) 190.0)",'camera_follows_player_movement')}
+      {relocate(g,v('PlayerBeforeMove'))}
       (bind edge {v('PerimeterBolt')})
       (bind bank {v('AngledBolt')})
       (if (and {K('IsObjectValid', Object='edge')} {K('IsObjectValid', Object='bank')})
