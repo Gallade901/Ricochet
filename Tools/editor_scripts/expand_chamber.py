@@ -11,16 +11,17 @@ from pathlib import Path
 import unreal
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from build_chamber_map import Chamber, GATE_Y, START
+from build_chamber_map import Chamber
 from chamber_common import *
 
 
 SCALE = math.sqrt(1.35)
-DOCK_SHIFT = 1200 * (SCALE - 1)
-WING_SCALE = (1376 * SCALE - 906) / (1376 - 906)
 
 
-def expand(chamber):
+def expand(chamber, scale_factor=SCALE, current_factor=1.0):
+    dock_shift = 1200 * current_factor * (scale_factor - 1)
+    side_shift = 1350 * current_factor * (scale_factor - 1)
+    wing_scale = (1376 * current_factor * scale_factor - 906) / (1376 * current_factor - 906)
     seen = set()
     for actor in chamber.actors.get_all_level_actors():
         label = actor.get_actor_label()
@@ -34,48 +35,48 @@ def expand(chamber):
             seen.add('camera')
             continue
         if isinstance(actor, unreal.NavMeshBoundsVolume):
-            x, sx, sy = x * SCALE, SCALE, SCALE
+            x, sx, sy = x * scale_factor, scale_factor, scale_factor
             seen.add('navigation')
         elif label.startswith('Dock ') or folder.endswith('/Robot docks'):
-            x += DOCK_SHIFT
+            x += dock_shift
         elif label.startswith('Five wave director'):
             points = actor.get_editor_property('SpawnPoints')
-            actor.set_editor_property('SpawnPoints', [unreal.Vector(p.x + DOCK_SHIFT, p.y, p.z) for p in points])
+            actor.set_editor_property('SpawnPoints', [unreal.Vector(p.x + dock_shift, p.y, p.z) for p in points])
             seen.add('director')
             continue
         elif label.startswith('Player entry point'):
-            x = START[0] * SCALE
+            x *= scale_factor
         elif folder.endswith('/Floor'):
             if label.startswith(('Slab ', 'Foundation')):
-                x, y, sx, sy = x * SCALE, y * SCALE, SCALE, SCALE
+                x, y, sx, sy = x * scale_factor, y * scale_factor, scale_factor, scale_factor
             elif label.startswith(('Trench ', 'Recessed trench')):
-                x, y = x * SCALE, y + math.copysign(1350 * (SCALE - 1), y)
-                sx = SCALE if not label.startswith(('Trench grate', 'Trench marker')) else 1.0
+                x, y = x * scale_factor, y + math.copysign(side_shift, y)
+                sx = scale_factor if not label.startswith(('Trench grate', 'Trench marker')) else 1.0
             elif label.startswith(('Firing ', 'Floor calibration', 'Calibration ')):
-                x *= SCALE
+                x *= scale_factor
             elif label.startswith(('Service hatch', 'Hatch latch')):
-                x, y = x * SCALE, y * SCALE
+                x, y = x * scale_factor, y * scale_factor
         elif folder.endswith('/Structure'):
             if label.startswith('Cutaway '):
-                x, sy = x * SCALE, SCALE
+                x, sy = x * scale_factor, scale_factor
             elif label.startswith(('Outer ', 'Wall armor skirt', 'Cast panel', 'Buttress',
                                    'Side light ', 'External cooling pipe', 'Pipe support')):
-                x, y = x * SCALE, y + math.copysign(1350 * (SCALE - 1), y)
+                x, y = x * scale_factor, y + math.copysign(side_shift, y)
                 if label.startswith(('Outer ', 'Wall armor skirt', 'Cast panel')):
-                    sx = SCALE
+                    sx = scale_factor
                 elif label.startswith('External cooling pipe'):
-                    scale.z *= SCALE
+                    scale.z *= scale_factor
             else:
-                x += DOCK_SHIFT
+                x += dock_shift
                 if abs(y) > 906:
-                    y = math.copysign(906 + (abs(y) - 906) * WING_SCALE, y)
+                    y = math.copysign(906 + (abs(y) - 906) * wing_scale, y)
                     if label.startswith(('North bulkhead', 'Bulkhead armor skirt', 'Wall facing')):
-                        sy = WING_SCALE
+                        sy = wing_scale
         elif isinstance(actor, unreal.PointLight):
             if label.startswith(('Dock sodium', 'Gate spill', 'Bulkhead utility')):
-                x += DOCK_SHIFT
+                x += dock_shift
             else:
-                x, y = x * SCALE, y * SCALE
+                x, y = x * scale_factor, y * scale_factor
         else:
             continue
         actor.set_actor_location(unreal.Vector(x, y, position.z), False, True)
