@@ -71,8 +71,8 @@ Setting: abandoned science-fiction experimental ricochet weapons test arena.
 ## Implemented shop, pursuit AI and phase ability
 - See Tools/PROGRESSION.md. Runtime remains Blueprint-only; built-in editor toolsets are authoring dependencies only.
 - Tab opens WBP_RA_UpgradeShop; a modal pause with a Close/Continue button and input restoration.
-- Currency is Microchips. Damage +10 and shot interval x0.85 cost 5+5*level; separate levels capped at 8.
-- The phase ability is purchased once for 15 points. E activates for 5 game seconds, with 30 seconds between starts.
+- Currency is Microchips. Damage +10 and shot interval x0.85 each start at 30 chips and increase by 5 per level. Separate levels are capped at 8.
+- The phase ability is purchased once for 40 points. E activates for 5 game seconds, with 30 seconds between starts.
 - Phase replaces body/weapon materials with translucent M_RA_Phase, restores originals, and disables robot pursuit/attacks.
 - Player has 100 HP, guarded ReceiveRobotDamage and a death state; R restarts the level. Progress is per run.
 - BP_RA_HunterRobot inherits BP_RA_TestRobot, with NavMesh paths, swept movement and melee LOS checks.

@@ -8,6 +8,7 @@ from chamber_common import *
 
 NATIVE['GetCommandLine'] = '/Script/Engine.KismetSystemLibrary:GetCommandLine'
 NATIVE['ExecuteConsoleCommand'] = '/Script/Engine.KismetSystemLibrary:ExecuteConsoleCommand'
+NATIVE['MouseCaptureAsInt'] = '/Script/Engine.KismetMathLibrary:Conv_ByteToInt'
 
 
 def build(revise_own_tests=False):
@@ -122,6 +123,8 @@ def build(revise_own_tests=False):
               {s('Player', 'p')}
               (bind camera ({view} :self ({pc})))
               {expect('(== camera p)','player_is_view_target')}
+              {expect(f"(== {K('MouseCaptureAsInt',InByte='('+N(g,'GetViewportMouseCaptureMode')+')')} 2)",
+                      'mouse_capture_set_at_startup')}
               {s('CameraBeforeMove', camera_location(g))}
               {s('PlayerBeforeMove', loc(g,'p'))}
               (bind height (- (.z {v('CameraBeforeMove')}) (.z {v('PlayerBeforeMove')})))
@@ -223,7 +226,11 @@ def build(revise_own_tests=False):
             {expect(f"(and (== index 5) (== {d('RosterIndex')} 60))", 'victory_requires_all_five_waves')}
             {expect(f"(and (== {d('Remaining')} 0) (== {d('AliveCount')} 0))", 'victory_has_no_live_or_pending_robots')}
             {expect(f"(and {v('FoundScout')} {v('FoundHeavy')})", 'mixed_rosters_used')}
-            {f('FinishTest')}))))''')
+            (if (and {v('Passed')} ({N(g,'Contains','Utilities|String')} :SearchIn (Native|GetCommandLine)
+                :Substring "-ChamberRestartCheck"))
+              {s('Stage', '8')}
+              {log(g, '"CHAMBER_VICTORY_AWAITING_R"')}
+              (else {f('FinishTest')}))))))''')
     g = step
     has_capture_flag = (f'({N(g, "Contains", "Utilities|String")} :SearchIn (Native|GetCommandLine)'
                         ' :Substring "-ChamberCapture")')

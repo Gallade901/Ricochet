@@ -45,14 +45,17 @@ write(g,f'''(fn StartChecks ()
    (bind ui ({core.node(g,'CastToWBP_RA_UpgradeShop')} :Object {G(player,'ShopWidget','p')})
     (:then
      {F(shop,'BuyDamage',self='ui')}
-     {C(g,'(== '+G(player,'Microchips','p')+' 95)','damage_price_deducted')}
+     {C(g,'(== '+G(player,'Microchips','p')+' 70)','damage_price_deducted')}
+     {C(g,f"(== {F(player,'GetUpgradeCost',self='p',Choice='0')} 35)",'next_damage_price_is_thirty_five')}
      {C(g,'(== '+G(player,'WeaponDamage','p')+' 35.0)','damage_upgraded')}
      {F(shop,'BuyRate',self='ui')}
-     {C(g,'(== '+G(player,'Microchips','p')+' 90)','fire_rate_price_deducted')}
+     {C(g,'(== '+G(player,'Microchips','p')+' 40)','fire_rate_price_deducted')}
+     {C(g,f"(== {F(player,'GetUpgradeCost',self='p',Choice='1')} 35)",'next_fire_rate_price_is_thirty_five')}
      {C(g,'(and (> '+G(player,'FireInterval','p')+' 0.15) (< '+G(player,'FireInterval','p')+' 0.16))','fire_interval_reduced')}
      {F(shop,'BuyStealth',self='ui')}
      {C(g,G(player,'StealthOwned','p'),'stealth_purchased')}
-     {C(g,'(== '+G(player,'Microchips','p')+' 75)','stealth_costs_fifteen')}
+     {C(g,'(== '+G(player,'Microchips','p')+' 0)','stealth_costs_forty')}
+     {S(player,'Microchips','75',target='p')}
      {F(player,'TryPurchaseUpgrade',self='p',Choice='2')}
      {C(g,'(== '+G(player,'Microchips','p')+' 75)','duplicate_ability_purchase_rejected')}
      {S(player,'Microchips','0',target='p')}
